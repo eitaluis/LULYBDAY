@@ -262,11 +262,14 @@ $("map").href=CONFIG.mapa;
 
 let sharedGuests=[];
 const api=window.LULLY_RSVP||{};
-const enabled=Boolean(api.url&&api.key);
+const enabled=Boolean(api.url);
 async function rpc(name,args={}){
-  const res=await fetch(api.url.replace(/\/$/,"")+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":api.key,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"});
+  const isList=name==="lully_list_guests";
+  const res=await fetch(api.url,isList?{cache:"no-store"}:{method:"POST",body:new URLSearchParams(args),redirect:"follow"});
   if(!res.ok)throw Error("Falha na conexão");
-  return res.json();
+  const data=await res.json();
+  if(!data.ok)throw Error(data.error||"Falha na conexão");
+  return isList?data.guests.map(display_name=>({display_name})):true;
 }
 async function refreshGuests(){
   if(!enabled)return;
